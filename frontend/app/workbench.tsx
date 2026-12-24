@@ -85,6 +85,7 @@ export default function Workbench() {
   const [token, setToken] = useState(""),
     [entry, setEntry] = useState("local-demo"),
     [projects, setProjects] = useState<Item[]>([]),
+    [projectsLoaded, setProjectsLoaded] = useState(false),
     [reviewer, setReviewer] = useState(""),
     [reviewerExpanded, setReviewerExpanded] = useState(false),
     [w, setW] = useState<Workspace | null>(null),
@@ -140,8 +141,12 @@ export default function Workbench() {
   }
   async function refresh(id = w?.project.id) {
     const list = await api("projects");
-    if (!id && process.env.NEXT_PUBLIC_LOADBOND_PUBLIC_DEMO === '1') id = list.projects[0]?.id;
+    // The public explorer opens on the public-evidence case, which is the one the
+    // portfolio and Devpost screenshots describe; the synthetic case stays one click away.
+    if (!id && process.env.NEXT_PUBLIC_LOADBOND_PUBLIC_DEMO === '1')
+      id = (list.projects.find((p: Item) => !p.synthetic) ?? list.projects[0])?.id;
     setProjects(list.projects);
+    setProjectsLoaded(true);
     setReviewer(list.reviewer);
     if (id) {
       const next = await api("projects/" + id);
@@ -544,7 +549,13 @@ export default function Workbench() {
                   </article>
                 ))}
               </section>
-              {!projects.length && (
+              {!projects.length && !projectsLoaded && (
+                <div className="panel empty" role="status">
+                  <h2>Loading the case explorer…</h2>
+                  <p>Starting the read-only evidence service. This takes a few seconds on first visit.</p>
+                </div>
+              )}
+              {!projects.length && projectsLoaded && (
                 <div className="panel empty">
                   <h2>No projects yet.</h2>
                   <p>
